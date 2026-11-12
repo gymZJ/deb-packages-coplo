@@ -96,6 +96,16 @@ homepage = "https://github.com/fastfetch-cli/fastfetch"
 license = "MIT"
 
 [[package]]
+name = "balena-etcher"
+enabled = true
+repository = "balena-io/etcher"
+upstream_repository = "balena-io/etcher"
+source_type = "upstream-release"
+patterns = ["balena-etcher_*_amd64.deb"]
+homepage = "https://etcher.balena.io/"
+license = "Apache-2.0"
+
+[[package]]
 name = "headscale"
 enabled = true
 repository = "juanfont/headscale"
