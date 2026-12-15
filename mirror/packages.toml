@@ -165,13 +165,3 @@ patterns = ["sunshine-*.deb", "sunshine_*.deb"]
 distribution_aware = true
 homepage = "https://app.lizardbyte.dev/Sunshine/"
 license = "GPL-3.0"
-
-[[package]]
-name = "bambu-studio"
-enabled = true
-repository = "gymZJ/bambu-studio-deb"
-upstream_repository = "bambulab/BambuStudio"
-source_type = "packaged"
-patterns = ["bambu-studio_*_amd64.deb"]
-homepage = "https://bambulab.com/en/download/studio"
-license = "AGPL-3.0"
