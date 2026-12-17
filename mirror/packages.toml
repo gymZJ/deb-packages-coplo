@@ -169,15 +169,11 @@ license = "GPL-3.0"
 [[package]]
 name = "bambu-studio"
 enabled = true
-repository = "wobbo/bambu-studio"
+repository = "gymZJ/bambu-studio-debian"
 upstream_repository = "bambulab/BambuStudio"
 source_type = "packaged"
-# This community build is specific to Debian 13 AMD64. The asset's filename
-# has no distro marker; do not publish it to the Bookworm or Ubuntu indexes.
-suites = ["trixie"]
-release_tag = "v2.8.2.61-4"
-patterns = ["bambu-studio_2.8.2.61-4_amd64.deb"]
-asset_sha256 = "11529ce0e698c3f4454ab0cc87c6248a052fe2ba0507108b44c8f193d3a650a9"
-source_url = "https://github.com/wobbo/bambu-studio/tree/3050bc8dc88f7cf9a39538864a04b867c5b3c798"
+# Native amd64 build validated on Debian 13 and Ubuntu 24.04 / 26.04.
+suites = ["trixie", "noble", "resolute"]
+patterns = ["bambu-studio_*_amd64.deb"]
 homepage = "https://bambulab.com/en/download/studio"
 license = "AGPL-3.0"
