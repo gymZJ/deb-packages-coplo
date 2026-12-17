@@ -13,9 +13,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import urllib.error
-import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -75,6 +76,13 @@ def load_configuration() -> tuple[list[dict], list[dict]]:
         source["distribution_aware"] = bool(source.get("distribution_aware", False))
         if not source.get("repository") or not source["patterns"]:
             raise RuntimeError(f"invalid package entry in {PACKAGES_FILE}: {source!r}")
+        target_suites = source.get("suites", [])
+        if not isinstance(target_suites, list) or any(
+            not isinstance(name, str) or name not in seen_suite_names for name in target_suites
+        ) or ("suites" in source and not target_suites):
+            raise RuntimeError(f"invalid suites for {source['repository']}: {target_suites!r}")
+        if "asset_sha256" in source and not re.fullmatch(r"[0-9a-f]{64}", str(source["asset_sha256"])):
+            raise RuntimeError(f"invalid asset_sha256 for {source['repository']}")
         sources.append(source)
     return suites, sources
 
@@ -249,6 +257,9 @@ def asset_matches_distribution(asset_name: str, family: str, token: str) -> bool
 
 
 def matching_suites(source: dict, asset_name: str, suites: list[dict]) -> tuple[str, ...]:
+    allowed = source.get("suites")
+    if allowed is not None:
+        suites = [suite for suite in suites if suite["name"] in allowed]
     if not source.get("distribution_aware", False):
         return tuple(suite["name"] for suite in suites)
 
@@ -273,12 +284,12 @@ def normalized_asset(asset: dict) -> dict:
 
 
 def source_release_state(source: dict) -> dict:
+    tag = source.get("release_tag")
+    endpoint = f"tags/{urllib.parse.quote(tag, safe='')}" if tag else "latest"
     try:
-        release = request_json(
-            f"https://api.github.com/repos/{source['repository']}/releases/latest"
-        )
+        release = request_json(f"https://api.github.com/repos/{source['repository']}/releases/{endpoint}")
     except urllib.error.HTTPError as error:
-        if error.code == 404:
+        if error.code == 404 and not tag:
             return {
                 "repository": source["repository"],
                 "release": None,
@@ -287,6 +298,8 @@ def source_release_state(source: dict) -> dict:
         raise
 
     selected = matching_assets(release, source["patterns"])
+    if tag and (release.get("tag_name") != tag or not selected):
+        raise RuntimeError(f"{source['repository']}: no matching asset in pinned release {tag}")
 
     assets_by_id = {
         asset.get("id"): normalized_asset(asset)
@@ -449,6 +462,9 @@ def build_repository(output: Path, release_state: dict, previous_state: dict | N
                         os.link(cache_path, incoming)
                     except OSError:
                         shutil.copy2(cache_path, incoming)
+                expected_hash = source.get("asset_sha256")
+                if expected_hash and file_hash(incoming, "sha256") != expected_hash:
+                    raise RuntimeError(f"{source['repository']}: SHA-256 mismatch for {asset['name']}")
                 architecture = deb_field(incoming, "Architecture")
                 if architecture not in (*ARCHES, "all"):
                     continue
@@ -472,7 +488,8 @@ def build_repository(output: Path, release_state: dict, previous_state: dict | N
                         "name": package,
                         "version": version,
                         "repository": source["repository"],
-                        "repository_url": f"https://github.com/{source['repository']}",
+                        "repository_url": source.get("source_url")
+                        or f"https://github.com/{source['repository']}",
                         "upstream_repository": source["upstream_repository"],
                         "upstream_url": f"https://github.com/{source['upstream_repository']}",
                         "source_type": source["source_type"],
