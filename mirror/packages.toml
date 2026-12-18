@@ -169,7 +169,7 @@ license = "GPL-3.0"
 [[package]]
 name = "bambu-studio"
 enabled = true
-repository = "gymZJ/bambu-studio-debian"
+repository = "gymZJ/bambu-studio-deb"
 upstream_repository = "bambulab/BambuStudio"
 source_type = "packaged"
 # Native amd64 build validated on Debian 13 and Ubuntu 24.04 / 26.04.
